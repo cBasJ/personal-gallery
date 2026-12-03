@@ -378,7 +378,7 @@ const englishProfile: Profile = {
   headline:
     "Computer science and software engineering background, focused on turning ideas into clear product flows and shipped systems.",
   intro:
-    "Data Science and Artificial Intelligence master's student with a computer science background from the University of Strasbourg. Experienced in multiplayer web games, product prototyping, interaction flows, user testing, frontend implementation, and team collaboration.",
+    "Pursuing graduate studies in Data Science and Artificial Intelligence at Chengdu University of Technology and Oxford Brookes University, with an undergraduate background in Computer Science from the University of Strasbourg. Focused on full-stack development, data analysis, and AI applications, with hands-on experience spanning frontend interaction, backend services, database design, testing, and deployment. Interested in integrating data analysis and AI capabilities into practical products to solve concrete business problems.",
   availability: "Data Science and Artificial Intelligence Master's · Chengdu University of Technology / Oxford Brookes University",
   metrics: [
     { label: "Core Projects", value: String(englishProjects.length) },
