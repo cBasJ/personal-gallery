@@ -2981,3 +2981,6 @@ ul {
 .easter-egg-menu-header h2 { margin: 0; font-size: 18px; }
 .easter-egg-menu-header button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #e9ece5; color: #435b50; font-size: 24px; cursor: pointer; }
 .easter-egg-menu > a { display: flex; justify-content: space-between; padding: 16px; border-radius: 12px; background: #e9eee7; color: #244b39; text-decoration: none; }
+
+@keyframes page-arrive { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) { body { animation: page-arrive 320ms ease-out; } }

@@ -151,13 +151,29 @@ function App() {
   const easterEggDialog = useRef<HTMLDialogElement>(null);
   const easterEggClicks = useRef({ count: 0, last: 0 });
   function revealEasterEgg() {
+    const target = document.activeElement;
+    const triggers = target?.classList.contains("easter-egg-trigger") ? [target] : document.querySelectorAll(".easter-egg-trigger");
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      triggers.forEach(element => element.animate([
+        { transform: "translateX(0) rotate(0deg)" },
+        { transform: "translateX(-2px) rotate(-1deg)" },
+        { transform: "translateX(2px) rotate(1deg)" },
+        { transform: "translateX(-1px) rotate(-0.5deg)" },
+        { transform: "translateX(0) rotate(0deg)" },
+      ], { duration: 240, easing: "ease-out" }));
+    }
     const now = Date.now();
     const previous = easterEggClicks.current;
     const count = now - previous.last <= 900 ? previous.count + 1 : 1;
     easterEggClicks.current = { count, last: now };
     if (count === 3) {
       easterEggClicks.current.count = 0;
-      if (!easterEggDialog.current?.open) easterEggDialog.current?.showModal();
+      const destination = "/avalon/index.html";
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.location.assign(destination);
+      } else {
+        document.body.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 260, easing: "ease-in", fill: "forwards" }).finished.then(() => window.location.assign(destination));
+      }
     }
   }
   const easterEggKeys = (event: React.KeyboardEvent<HTMLElement>) => {
@@ -815,13 +831,8 @@ function App() {
           );
       };
 
-      const isCompactViewport = () => window.matchMedia("(max-width: 680px)").matches;
-
       ScrollTrigger.create({
-        end: () =>
-          isCompactViewport()
-            ? "bottom 18%"
-            : `top+=${Math.round(window.innerHeight * 0.08)} top`,
+        end: "bottom 18%",
         invalidateOnRefresh: true,
         onEnter: flyProjectIn,
         onEnterBack: flyProjectIn,
@@ -919,6 +930,14 @@ function App() {
   }, [profile.photoUrl, projects]);
 
   useEffect(() => {
+    let disposed = false;
+    const refresh = () => { if (!disposed) ScrollTrigger.refresh(); };
+    const frame = window.requestAnimationFrame(refresh);
+    document.fonts.ready.then(refresh);
+    return () => { disposed = true; window.cancelAnimationFrame(frame); };
+  }, [language]);
+
+  useEffect(() => {
     const projectSection = projectSectionRef.current;
     const nextSection = document.querySelector<HTMLElement>("#experience");
     if (!projectSection || !nextSection) return;
@@ -927,7 +946,7 @@ function App() {
     const isCompactViewport = () => window.matchMedia("(max-width: 680px)").matches;
     let previousScrollY = window.scrollY;
     let lockUntil = 0;
-    let settledOnProject = Math.abs(window.scrollY - projectSection.offsetTop) < 12;
+    let settledOnProject = Math.abs(window.scrollY - (projectSection.getBoundingClientRect().top + window.scrollY)) < 12;
 
     const scrollToY = (top: number) => {
       lockUntil = window.performance.now() + (reduceMotion ? 80 : 780);
@@ -942,9 +961,9 @@ function App() {
       previousScrollY = currentScrollY;
 
       const viewportHeight = window.innerHeight;
-      const projectTop = projectSection.offsetTop;
+      const projectTop = (projectSection.getBoundingClientRect().top + window.scrollY);
       const projectHeight = projectSection.offsetHeight;
-      const nextTop = nextSection.offsetTop;
+      const nextTop = (nextSection.getBoundingClientRect().top + window.scrollY);
       const projectDistance = currentScrollY - projectTop;
 
       if (window.performance.now() < navSnapBypassUntilRef.current) {
@@ -973,7 +992,7 @@ function App() {
 
       if (Math.abs(projectDistance) < 14) return;
 
-      const leaveThreshold = viewportHeight * (isCompactViewport() ? 0.36 : 0.2);
+      const leaveThreshold = Math.max(viewportHeight * (isCompactViewport() ? 0.36 : 0.2), projectHeight - viewportHeight + 80);
       if (delta > 0 && projectDistance > leaveThreshold) {
         settledOnProject = false;
         if (isCompactViewport()) return;
@@ -989,7 +1008,7 @@ function App() {
 
     window.addEventListener("scroll", handleProjectSnap, { passive: true });
     return () => window.removeEventListener("scroll", handleProjectSnap);
-  }, [activeInsightLabel, lightboxImage]);
+  }, [activeInsightLabel, lightboxImage, language]);
 
   useEffect(() => {
     if (!lightboxImage) return;
@@ -1254,6 +1273,7 @@ function App() {
               <h2>{activeProject.title}</h2>
               <p>{activeProject.summary}</p>
               <strong>{activeProject.impact}</strong>
+              {activeProject.caseStudy?.context && <p>{activeProject.caseStudy.context}</p>}
               {projectInsightGroups.length > 0 ? (
                 <div
                   className="project-insight-panel"

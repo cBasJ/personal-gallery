@@ -1,3 +1,4 @@
+import { avalonZh, avalonEn } from "./avalon";
 import { shengjiEn } from "./shengji";
 
 import {
@@ -291,6 +292,13 @@ const englishProjects: Project[] = [
   },
   shengjiEn,
 ];
+
+projects.unshift(avalonZh);
+englishProjects.unshift(avalonEn);
+for (const list of [projects, englishProjects]) {
+  const index = list.findIndex(project => /畅玩升级|Shengji/.test(project.title));
+  if (index >= 0) list.splice(2, 0, ...list.splice(index, 1));
+}
 
 const englishExperiences: Experience[] = [
   {
