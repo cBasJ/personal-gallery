@@ -6,6 +6,7 @@ import CoquetteDesktopPortfolio, {
 } from "./components/CoquetteDesktopPortfolio";
 import { contentByLanguage, type Language } from "./i18n";
 import type { Project } from "./profile";
+import { canSpeculateImages, preloadResumeImage, resumeImage } from "./resumeImages";
 import "./desktop-resume.css";
 
 function toDesktopProject(project: Project, index: number, language: Language): DesktopProject {
@@ -67,6 +68,24 @@ export default function DesktopResume() {
     document.title = zh ? "张人予 · 作品集" : "Renyu Zhang · Portfolio";
     localStorage.setItem("portfolio-language", language);
   }, [language, zh]);
+
+  useEffect(() => {
+    if (!canSpeculateImages()) return;
+    const warmImages = () => {
+      const content = contentByLanguage[language];
+      preloadResumeImage(content.profile.photoUrl, "portrait");
+      for (const project of content.projects.slice(0, 3)) {
+        const cover = project.caseStudy?.cover ?? project.caseStudy?.gallery[0];
+        if (cover) preloadResumeImage(cover.src, "gallery");
+      }
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const task = window.requestIdleCallback(warmImages);
+      return () => window.cancelIdleCallback(task);
+    }
+    const task = window.setTimeout(warmImages, 600);
+    return () => window.clearTimeout(task);
+  }, [language]);
 
   const work = projects.map((project, index) => toDesktopProject(project, index, language));
   const design = work.filter((project) => /^GameRun\b/i.test(project.name));
@@ -133,7 +152,7 @@ export default function DesktopResume() {
           paragraphs: [profile.title, profile.intro],
           portrait: (
             <button className="resume-portrait" type="button" onClick={openEasterEgg} onKeyDown={ignoreHeldKey}>
-              <img src={profile.photoUrl} width={857} height={1200} alt={`${name} · ${ui.portraitAlt}`} decoding="async" />
+              <img {...resumeImage(profile.photoUrl, "portrait")} alt={`${name} · ${ui.portraitAlt}`} decoding="async" />
             </button>
           ),
         }}

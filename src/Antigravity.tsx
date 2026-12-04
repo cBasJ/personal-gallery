@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 type ParticleShape = "circle" | "capsule";
 
@@ -18,6 +18,8 @@ type AntigravityProps = {
   pulseSpeed?: number;
   particleShape?: ParticleShape;
   fieldStrength?: number;
+  pointerSurface?: RefObject<HTMLElement | null>;
+  staticOnly?: boolean;
 };
 
 type Particle = {
@@ -71,9 +73,10 @@ function Antigravity({
   pulseSpeed = 3,
   particleShape = "capsule",
   fieldStrength = 10,
+  pointerSurface,
+  staticOnly = false,
 }: AntigravityProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pointerRef = useRef({ active: false, x: 0.5, y: 0.5 });
   const particlesRef = useRef<Particle[]>([]);
 
   useEffect(() => {
@@ -83,6 +86,8 @@ function Antigravity({
     const context = canvas.getContext("2d");
     if (!context) return;
 
+    const surface = pointerSurface?.current;
+    let pointer = { active: false, x: 0.5, y: 0.5 };
     particlesRef.current = createParticles(count, particleVariance);
 
     let animationFrame = 0;
@@ -136,6 +141,7 @@ function Antigravity({
     };
 
     const render = (time: number) => {
+      animationFrame = 0;
       const seconds = time / 1000;
       const minSize = Math.min(width, height);
       const centerX = width / 2;
@@ -146,9 +152,9 @@ function Antigravity({
       context.clearRect(0, 0, width, height);
       context.globalCompositeOperation = "lighter";
 
-      const pointer = pointerRef.current;
       const followX = pointer.active ? (pointer.x - 0.5) * width * 0.34 : 0;
       const followY = pointer.active ? (pointer.y - 0.5) * height * 0.34 : 0;
+      let settling = false;
 
       particlesRef.current.forEach((particle) => {
         const orbit =
@@ -192,8 +198,11 @@ function Antigravity({
           }
         }
 
-        particle.x += (targetX / width - particle.x) * lerpSpeed;
-        particle.y += (targetY / height - particle.y) * lerpSpeed;
+        const deltaX = targetX - particle.x * width;
+        const deltaY = targetY - particle.y * height;
+        settling ||= Math.abs(deltaX) > 0.1 || Math.abs(deltaY) > 0.1;
+        particle.x += (deltaX / width) * lerpSpeed;
+        particle.y += (deltaY / height) * lerpSpeed;
 
         const x = particle.x * width;
         const y = particle.y * height;
@@ -208,19 +217,34 @@ function Antigravity({
       });
 
       context.globalCompositeOperation = "source-over";
-      animationFrame = requestAnimationFrame(render);
+      if (!staticOnly && (!surface || settling || autoAnimate || rotationSpeed !== 0)) scheduleRender();
+    };
+
+    const scheduleRender = () => {
+      if (!animationFrame) animationFrame = requestAnimationFrame(render);
+    };
+
+    const resetPointer = () => {
+      if (!pointer.active) return;
+      pointer.active = false;
+      scheduleRender();
     };
 
     const handlePointerMove = (event: PointerEvent) => {
+      if (surface && (event.pointerType === "touch" || event.buttons !== 0)) {
+        resetPointer();
+        return;
+      }
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width;
       const y = (event.clientY - rect.top) / rect.height;
 
-      pointerRef.current = {
+      pointer = {
         active: x >= 0 && x <= 1 && y >= 0 && y <= 1,
         x,
         y,
       };
+      scheduleRender();
     };
 
     const handlePointerLeave = (event: PointerEvent) => {
@@ -229,23 +253,40 @@ function Antigravity({
       const y = (event.clientY - rect.top) / rect.height;
 
       if (x >= 0 && x <= 1 && y >= 0 && y <= 1) return;
-      pointerRef.current.active = false;
+      resetPointer();
     };
 
     resize();
-    const resizeObserver = new ResizeObserver(resize);
+    const resizeObserver = new ResizeObserver(() => {
+      resize();
+      scheduleRender();
+    });
     resizeObserver.observe(canvas);
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerleave", handlePointerLeave);
-    window.addEventListener("pointerout", handlePointerLeave);
-    animationFrame = requestAnimationFrame(render);
+    if (!staticOnly) {
+      if (surface) {
+        surface.addEventListener("pointermove", handlePointerMove);
+        surface.addEventListener("pointerleave", resetPointer);
+        surface.addEventListener("pointerdown", resetPointer);
+      } else {
+        window.addEventListener("pointermove", handlePointerMove);
+        window.addEventListener("pointerleave", handlePointerLeave);
+        window.addEventListener("pointerout", handlePointerLeave);
+      }
+    }
+    scheduleRender();
 
     return () => {
       cancelAnimationFrame(animationFrame);
       resizeObserver.disconnect();
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerleave", handlePointerLeave);
-      window.removeEventListener("pointerout", handlePointerLeave);
+      if (surface) {
+        surface.removeEventListener("pointermove", handlePointerMove);
+        surface.removeEventListener("pointerleave", resetPointer);
+        surface.removeEventListener("pointerdown", resetPointer);
+      } else {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerleave", handlePointerLeave);
+        window.removeEventListener("pointerout", handlePointerLeave);
+      }
     };
   }, [
     count,
@@ -263,9 +304,11 @@ function Antigravity({
     pulseSpeed,
     particleShape,
     fieldStrength,
+    pointerSurface,
+    staticOnly,
   ]);
 
-  return <canvas className="antigravity-canvas" ref={canvasRef} />;
+  return <canvas className="antigravity-canvas" ref={canvasRef} aria-hidden="true" />;
 }
 
 export default Antigravity;

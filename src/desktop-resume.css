@@ -259,7 +259,7 @@ body { margin: 0; min-width: 320px; }
 .cdp-case li + li, .resume-history li + li { margin-top: .35rem; }
 .cdp-case-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 12px; }
 .cdp-case-gallery figure { margin: 0; }
-.cdp-case-gallery img { width: 100%; display: block; border-radius: 6px; }
+.cdp-case-gallery img { width: 100%; height: auto; display: block; border-radius: 6px; }
 .cdp-case-gallery figcaption { color: var(--color-muted-foreground); margin-top: 5px; }
 .resume-history { margin: 1.2rem 0; }
 .resume-history h4 { margin-bottom: .25rem; }
@@ -293,7 +293,14 @@ body { margin: 0; min-width: 320px; }
   padding: clamp(12px, 2cqw, 24px);
 }
 .resume-desktop .cdp-tile { min-width: 0; gap: .45rem; }
-.resume-desktop .cdp-tile > span:last-child { line-height: 1.4; overflow-wrap: anywhere; }
+.resume-desktop .cdp-tile-title {
+  text-align: left;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.resume-desktop .cdp-tile-title:hover { text-decoration: underline; }
+.resume-desktop .cdp-image-trigger { display: block; width: 100%; cursor: zoom-in; }
 .cdp-gallery-cover {
   display: block;
   width: 100%;
@@ -306,6 +313,82 @@ body { margin: 0; min-width: 320px; }
 }
 .resume-desktop .cdp-gallery-cover .cdp-svg { height: 100%; }
 .resume-desktop .cdp-tile:hover .cdp-gallery-cover { box-shadow: 0 0 0 2px var(--cdp-deep); }
+
+.resume-desktop .cdp-image-viewer {
+  position: fixed;
+  inset: 0;
+  width: min(calc(100vw - 16px), clamp(600px, 78vw, 1180px));
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cdp-bg);
+  color: var(--cdp-fg);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / 18%), 0 10px 30px rgb(0 0 0 / 12%), 0 30px 60px -20px rgb(0 0 0 / 18%);
+  overflow: auto;
+}
+.resume-desktop .cdp-image-viewer[data-maximized="true"] { width: min(calc(100vw - 16px), 1640px); }
+.cdp-image-viewer::backdrop { background: rgb(22 35 48 / 28%); }
+.cdp-image-viewer-media { position: relative; max-width: 100%; }
+.cdp-image-controls {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: clamp(7px, 1.2vw, 20px);
+  pointer-events: none;
+}
+.resume-desktop .cdp-image-controls button {
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 4vw, 56px);
+  height: clamp(40px, 4vw, 56px);
+  border-radius: 50%;
+  background: #17283a;
+  color: #fff;
+  opacity: .45;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity .18s ease;
+}
+.resume-desktop .cdp-image-controls button:is(:hover, :focus-visible) { opacity: 1; }
+.resume-desktop .cdp-image-controls button:focus-visible { outline-color: #fff; }
+.cdp-image-controls svg {
+  width: clamp(19px, 2vw, 27px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cdp-image-viewer-figure {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  padding: clamp(8px, 1.3vw, 18px);
+}
+.cdp-image-viewer-figure img { display: block; width: auto; height: auto; max-width: 100%; max-height: 68dvh; object-fit: contain; }
+.cdp-image-viewer[data-maximized="true"] .cdp-image-viewer-figure img { max-height: 77dvh; }
+.cdp-image-viewer-figure figcaption {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  gap: .9em;
+  margin-top: 8px;
+  color: var(--cdp-mute);
+}
+.cdp-image-count { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cdp-image-caption { min-width: 0; overflow-wrap: anywhere; }
+.resume-desktop .cdp-restore-image {
+  position: absolute;
+  z-index: 8999;
+  bottom: calc(var(--resume-dock-size) + 32px);
+  left: 50%;
+  translate: -50% 0;
+}
 
 .resume-desktop .cdp-skills {
   display: block;

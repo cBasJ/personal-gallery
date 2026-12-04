@@ -14,6 +14,8 @@
 //
 // Every icon, thumbnail and sound is made in this file — nothing loads.
 import * as React from "react"
+import Antigravity from "../Antigravity"
+import { preloadResumeImage, resumeImage } from "../resumeImages"
 
 /* ------------------------------------------------------------------ types */
 
@@ -48,6 +50,8 @@ export type DesktopFolder = {
 }
 
 export type DesktopLink = { label: string; url: string }
+type PortfolioImage = { src: string; alt: string; caption?: string }
+type ImagePreview = { images: PortfolioImage[]; index: number }
 export type DesktopFaq = { q: string; a: string; keywords?: string[] }
 export type Wallpaper = "plain" | "blush" | "gingham" | "dots"
 
@@ -425,9 +429,13 @@ function DockIcon({ app, uid, now }: { app: string; uid: string; now: Date }) {
 }
 
 /** A generated website screenshot for a project — layout and palette come from its name. */
-function ProjectArt({ project, className, square }: { project: Project; className?: string; square?: boolean }) {
+function ProjectArt({ project, className, square, detail }: { project: Project; className?: string; square?: boolean; detail?: boolean }) {
   if (project.cover) {
-    return <img className={"cdp-cover " + (className ?? "")} src={project.cover.src} alt={project.cover.alt} loading="lazy" />
+    const slot = detail ? "project" : square ? "launchpad" : "gallery"
+    return (
+      <img {...resumeImage(project.cover.src, slot)} className={"cdp-cover " + (className ?? "")}
+        alt={project.cover.alt} loading={detail ? "eager" : "lazy"} decoding="async" />
+    )
   }
   const h = hashString(project.name)
   const PAL = [
@@ -568,6 +576,7 @@ type Ctx = {
   song: { title: string; artist: string }
   uid: string
   openProject: (p: Project, from?: { x: number; y: number }) => void
+  previewProjectImage: (project: Project, src: string) => void
   openKind: (k: Kind) => void
   music: ReturnType<typeof useMusicBox>
 }
@@ -600,6 +609,10 @@ function AboutView({ c }: { c: Ctx }) {
       )}
     </div>
   )
+}
+
+function prewarmProjectCover(project: Project) {
+  if (project.cover) preloadResumeImage(project.cover.src, "project")
 }
 
 function FinderView({ win, c, go, narrow }: { win: Win; c: Ctx; go: (loc: Loc, push?: boolean) => void; narrow: boolean }) {
@@ -678,9 +691,13 @@ function FinderView({ win, c, go, narrow }: { win: Win; c: Ctx; go: (loc: Loc, p
         <div className="cdp-main" onClick={(e) => e.target === e.currentTarget && setSel(null)}>
           {project ? (
             <article className="cdp-detail">
-              <div className="cdp-shot">
-                <ProjectArt project={project} />
-              </div>
+              {project.cover ? (
+                <button className="cdp-shot cdp-image-trigger" type="button"
+                  aria-label={c.tr("View project cover", "放大项目封面")}
+                  onClick={() => c.previewProjectImage(project, project.cover!.src)}>
+                  <ProjectArt project={project} detail />
+                </button>
+              ) : <div className="cdp-shot"><ProjectArt project={project} detail /></div>}
               <div className="cdp-detail-info">
                 <h3>{project.name}</h3>
                 <p className="cdp-muted">
@@ -721,7 +738,11 @@ function FinderView({ win, c, go, narrow }: { win: Win; c: Ctx; go: (loc: Loc, p
                   <div className="cdp-case-gallery">
                     {project.gallery.map((pic) => (
                       <figure key={pic.src}>
-                        <a href={pic.src} target="_blank" rel="noreferrer"><img src={pic.src} alt={pic.alt} loading="lazy" /></a>
+                        <button className="cdp-image-trigger" type="button"
+                          aria-label={c.tr("View image", "放大图片") + ": " + pic.alt}
+                          onClick={() => c.previewProjectImage(project, pic.src)}>
+                          <img {...resumeImage(pic.src, "screenshot")} alt={pic.alt} loading="lazy" decoding="async" />
+                        </button>
                         <figcaption>{pic.caption}</figcaption>
                       </figure>
                     ))}
@@ -739,6 +760,8 @@ function FinderView({ win, c, go, narrow }: { win: Win; c: Ctx; go: (loc: Loc, p
                   role="listitem"
                   key={p.folderId + p.id}
                   className={"cdp-file" + (sel === p.folderId + p.id ? " is-sel" : "")}
+                  onPointerEnter={(event) => { if (event.pointerType === "mouse") prewarmProjectCover(p) }}
+                  onFocus={() => prewarmProjectCover(p)}
                   onClick={() => {
                     setSel(p.folderId + p.id)
                     open(p)
@@ -762,6 +785,8 @@ function FinderView({ win, c, go, narrow }: { win: Win; c: Ctx; go: (loc: Loc, p
                   role="row"
                   key={p.folderId + p.id}
                   className={"cdp-row" + (sel === p.folderId + p.id ? " is-sel" : "")}
+                  onPointerEnter={(event) => { if (event.pointerType === "mouse") prewarmProjectCover(p) }}
+                  onFocus={() => prewarmProjectCover(p)}
                   onClick={() => {
                     setSel(p.folderId + p.id)
                     open(p)
@@ -976,10 +1001,16 @@ function GalleryView({ c }: { c: Ctx }) {
   return (
     <div className="cdp-gallery">
       {c.projects.map((p) => (
-        <button type="button" key={p.folderId + p.id} className="cdp-tile" onClick={(e) => c.openProject(p, { x: e.clientX, y: e.clientY })}>
-          <span className="cdp-gallery-cover"><ProjectArt project={p} /></span>
-          <span>{p.name}</span>
-        </button>
+        <article key={p.folderId + p.id} className="cdp-tile"
+          onPointerEnter={(event) => { if (event.pointerType === "mouse") prewarmProjectCover(p) }}
+          onFocus={() => prewarmProjectCover(p)}>
+          <button type="button" className="cdp-gallery-cover cdp-image-trigger"
+            aria-label={c.tr("View cover", "放大封面") + ": " + p.name}
+            onClick={() => p.cover ? c.previewProjectImage(p, p.cover.src) : c.openProject(p)}>
+            <ProjectArt project={p} />
+          </button>
+          <button type="button" className="cdp-tile-title" onClick={() => c.openProject(p)}>{p.name}</button>
+        </article>
       ))}
     </div>
   )
@@ -1128,6 +1159,91 @@ function localAppName(kind: DockApp["kind"], tr: Ctx["tr"]) {
   return tr(english, labels[kind] ?? english)
 }
 
+function WindowControls({ tr, close, minimize, zoom, closeRef, closeLabel }: {
+  tr: Ctx["tr"]
+  close: () => void
+  minimize: () => void
+  zoom: () => void
+  closeRef?: React.Ref<HTMLButtonElement>
+  closeLabel?: string
+}) {
+  return (
+    <span className="cdp-lights">
+      <button ref={closeRef} type="button" className="cdp-l is-r" aria-label={closeLabel ?? tr("Close", "关闭")} onClick={close}>
+        <svg viewBox="0 0 8 8" className="cdp-svg" aria-hidden="true"><path d="M2 2l4 4M6 2 2 6" stroke="currentColor" strokeWidth="1.2" /></svg>
+      </button>
+      <button type="button" className="cdp-l is-y" aria-label={tr("Minimize", "最小化")} onClick={minimize}>
+        <svg viewBox="0 0 8 8" className="cdp-svg" aria-hidden="true"><path d="M1.5 4h5" stroke="currentColor" strokeWidth="1.2" /></svg>
+      </button>
+      <button type="button" className="cdp-l is-g" aria-label={tr("Zoom", "缩放")} onClick={zoom}>
+        <svg viewBox="0 0 8 8" className="cdp-svg" aria-hidden="true"><path d="M2 5.8V2h3.8zM6 2.2V6H2.2z" fill="currentColor" /></svg>
+      </button>
+    </span>
+  )
+}
+
+function ImageViewer({ preview, tr, onClose, onMinimize, onStep }: {
+  preview: ImagePreview
+  tr: Ctx["tr"]
+  onClose: () => void
+  onMinimize: () => void
+  onStep: (delta: number) => void
+}) {
+  const modal = React.useRef<HTMLDialogElement>(null)
+  const closeButton = React.useRef<HTMLButtonElement>(null)
+  const [maximized, setMaximized] = React.useState(false)
+  const image = preview.images[preview.index]
+  const canNavigate = preview.images.length > 1
+
+  React.useLayoutEffect(() => {
+    const dialog = modal.current
+    const trigger = document.activeElement
+    dialog?.showModal()
+    closeButton.current?.focus()
+    return () => {
+      dialog?.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+
+  return (
+    <dialog ref={modal} className="cdp-image-viewer" data-maximized={maximized} aria-label={tr("Image preview", "大图预览")}
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.stopPropagation()
+        if (!canNavigate || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return
+        event.preventDefault()
+        onStep(event.key === "ArrowLeft" ? -1 : 1)
+      }}>
+      <div className="cdp-image-viewer-body">
+        <header className="cdp-bar">
+          <WindowControls tr={tr} close={onClose} minimize={onMinimize} zoom={() => setMaximized((value) => !value)}
+            closeRef={closeButton} closeLabel={tr("Close image preview", "关闭大图")} />
+          <span className="cdp-title">{tr("Image preview", "大图预览")}</span>
+        </header>
+        <figure className="cdp-image-viewer-figure">
+          <div className="cdp-image-viewer-media">
+            <img {...resumeImage(image.src, "viewer")} alt={image.alt} decoding="async" />
+            {canNavigate && <nav className="cdp-image-controls" aria-label={tr("Image navigation", "图片导航")}>
+              <button type="button" aria-label={tr("Previous image", "上一张")} onClick={() => onStep(-1)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+              </button>
+              <button type="button" aria-label={tr("Next image", "下一张")} onClick={() => onStep(1)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+              </button>
+            </nav>}
+          </div>
+          <figcaption>
+            <span className="cdp-image-count" aria-live="polite">{preview.index + 1} / {preview.images.length}</span>
+            {image.caption && <span className="cdp-image-caption">{image.caption}</span>}
+          </figcaption>
+        </figure>
+      </div>
+    </dialog>
+  )
+}
+
 function titleOf(w: Win, c: Ctx): string {
   if (w.kind !== "finder") return localAppName(w.kind, c.tr)
   const loc = w.hist[w.hi]
@@ -1171,6 +1287,7 @@ export default function CoquetteDesktopPortfolio({
   const tr = (english: string, chinese: string) => locale === "zh" ? chinese : english
   const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, "")
   const root = React.useRef(null as HTMLDivElement | null)
+  const particleSurface = React.useRef<HTMLDivElement>(null)
   const [desk, setDesk] = React.useState({ w: 1200, h: 800 })
   const compact = desk.w < 640
   const [reduced, setReduced] = React.useState(false)
@@ -1196,6 +1313,8 @@ export default function CoquetteDesktopPortfolio({
   const winCount = React.useRef(0)
   const [launchpad, setLaunchpad] = React.useState(false)
   const [spot, setSpot] = React.useState(false)
+  const [imagePreview, setImagePreview] = React.useState<ImagePreview | null>(null)
+  const [previewMinimized, setPreviewMinimized] = React.useState(false)
   const [menu, setMenu] = React.useState(null as { x: number; y: number } | null)
   const menuRef = React.useRef<HTMLDivElement>(null)
   const [wall, setWall] = React.useState(wallpaperIn as Wallpaper)
@@ -1610,6 +1729,16 @@ export default function CoquetteDesktopPortfolio({
     song,
     uid,
     openProject,
+    previewProjectImage: (project, src) => {
+      const gallery = project.gallery ?? []
+      const cover = project.cover
+      const images = cover && !gallery.some((image) => image.src === cover.src) ? [cover, ...gallery] : gallery
+      const index = images.findIndex((image) => image.src === src)
+      if (index >= 0) {
+        setImagePreview({ images, index })
+        setPreviewMinimized(false)
+      }
+    },
     openKind,
     music,
   }
@@ -1657,7 +1786,18 @@ export default function CoquetteDesktopPortfolio({
         </defs>
       </svg>
 
-      <div className="cdp-surface" onPointerDown={surfaceDown} />
+      <div className="cdp-particles">
+        <Antigravity
+          count={compact ? 155 : 480}
+          color="#3d6289"
+          particleSize={1.6}
+          fieldStrength={5}
+          pulseSpeed={0}
+          pointerSurface={particleSurface}
+          staticOnly={reduced}
+        />
+      </div>
+      <div ref={particleSurface} className="cdp-surface" onPointerDown={surfaceDown} />
 
       <h1 className="cdp-hello">
         <span className="cdp-eyebrow">{eyebrow}</span>
@@ -1716,23 +1856,8 @@ export default function CoquetteDesktopPortfolio({
             onPointerDownCapture={() => focus(w.id)}
           >
             <header className="cdp-bar" onPointerDown={(e) => dragWin(e, w, "move")} onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && setWins((ws) => ws.map((x) => (x.id === w.id ? { ...x, max: !x.max } : x)))}>
-              <span className="cdp-lights">
-                <button type="button" className="cdp-l is-r" aria-label={c.tr("Close", "关闭")} onClick={() => close(w.id)}>
-                  <svg viewBox="0 0 8 8" className="cdp-svg" aria-hidden="true">
-                    <path d="M2 2l4 4M6 2 2 6" stroke="currentColor" strokeWidth="1.2" />
-                  </svg>
-                </button>
-                <button type="button" className="cdp-l is-y" aria-label={c.tr("Minimize", "最小化")} onClick={() => minimize(w.id)}>
-                  <svg viewBox="0 0 8 8" className="cdp-svg" aria-hidden="true">
-                    <path d="M1.5 4h5" stroke="currentColor" strokeWidth="1.2" />
-                  </svg>
-                </button>
-                <button type="button" className="cdp-l is-g" aria-label={c.tr("Zoom", "缩放")} onClick={() => setWins((ws) => ws.map((x) => (x.id === w.id ? { ...x, max: !x.max } : x)))}>
-                  <svg viewBox="0 0 8 8" className="cdp-svg" aria-hidden="true">
-                    <path d="M2 5.8V2h3.8zM6 2.2V6H2.2z" fill="currentColor" />
-                  </svg>
-                </button>
-              </span>
+              <WindowControls tr={tr} close={() => close(w.id)} minimize={() => minimize(w.id)}
+                zoom={() => setWins((ws) => ws.map((x) => x.id === w.id ? { ...x, max: !x.max } : x))} />
               <span className="cdp-title">{title}</span>
             </header>
             <div className="cdp-content">
@@ -1829,6 +1954,18 @@ export default function CoquetteDesktopPortfolio({
           }}
         />
       )}
+      {imagePreview && previewMinimized && (
+        <button className="cdp-chip cdp-restore-image" type="button" onClick={() => setPreviewMinimized(false)}>
+          {tr("Restore image preview", "恢复大图预览")}
+        </button>
+      )}
+      {imagePreview && !previewMinimized && <ImageViewer preview={imagePreview} tr={tr}
+        onClose={() => setImagePreview(null)}
+        onMinimize={() => setPreviewMinimized(true)}
+        onStep={(delta) => setImagePreview((current) => current && ({
+          ...current,
+          index: (current.index + delta + current.images.length) % current.images.length,
+        }))} />}
     </div>
   )
 }
@@ -1921,6 +2058,8 @@ const CDP_CSS = `
 .cdp-root :where(button){background:none;border:0;padding:0;cursor:default}
 .cdp-svg{display:block;max-width:none;flex:none;overflow:visible}
 .cdp-defs{position:absolute;width:0;height:0;overflow:hidden}
+.cdp-particles{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.72}
+.cdp-particles canvas{display:block;width:100%;height:100%}
 .cdp-surface{position:absolute;inset:0}
 .cdp-muted{color:var(--cdp-mute)}
 

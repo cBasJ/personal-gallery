@@ -1,0 +1,344 @@
+{
+  "/profile/renyu-zhang.jpg": {
+    "width": 857,
+    "height": 1200,
+    "variants": [
+      320,
+      640,
+      857
+    ]
+  },
+  "/projects/avalon/assassinate.png": {
+    "width": 1180,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1180
+    ]
+  },
+  "/projects/avalon/home.png": {
+    "width": 1280,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/avalon/identity.png": {
+    "width": 1180,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1180
+    ]
+  },
+  "/projects/avalon/lobby.png": {
+    "width": 1180,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1180
+    ]
+  },
+  "/projects/avalon/mission.png": {
+    "width": 1180,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1180
+    ]
+  },
+  "/projects/avalon/room.png": {
+    "width": 1280,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/avalon/team.png": {
+    "width": 1180,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1180
+    ]
+  },
+  "/projects/avalon/vote.png": {
+    "width": 1180,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1180
+    ]
+  },
+  "/projects/covers/domino-cover.webp": {
+    "width": 2098,
+    "height": 1164,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/covers/fog-night-train-cover.webp": {
+    "width": 1672,
+    "height": 941,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/covers/jardin-cover.webp": {
+    "width": 1604,
+    "height": 908,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/covers/mjweb-cover.webp": {
+    "width": 2868,
+    "height": 1542,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/create-room.webp": {
+    "width": 2880,
+    "height": 1624,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/game-table.webp": {
+    "width": 2880,
+    "height": 1622,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/loading.webp": {
+    "width": 2880,
+    "height": 1544,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/main-menu.webp": {
+    "width": 2880,
+    "height": 1542,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/mode-selection.webp": {
+    "width": 2880,
+    "height": 1546,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/rules-modal.webp": {
+    "width": 2880,
+    "height": 1542,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/domino/waiting-room-latest.webp": {
+    "width": 2872,
+    "height": 1538,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/brand-visual.webp": {
+    "width": 1536,
+    "height": 1024,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/component-system.webp": {
+    "width": 1756,
+    "height": 1366,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/dashboard-screen.webp": {
+    "width": 2100,
+    "height": 1484,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/filter-system.webp": {
+    "width": 676,
+    "height": 629,
+    "variants": [
+      320,
+      640,
+      676
+    ]
+  },
+  "/projects/gamerun/library-screen.webp": {
+    "width": 2096,
+    "height": 1428,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/payment-confirmation.webp": {
+    "width": 1440,
+    "height": 1024,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/prototype-flow.webp": {
+    "width": 1482,
+    "height": 1500,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/register-feedback.webp": {
+    "width": 1440,
+    "height": 1024,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/store-screen.webp": {
+    "width": 2092,
+    "height": 1504,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/gamerun/wireframes-overview.webp": {
+    "width": 1558,
+    "height": 772,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/jardin/google-profile.webp": {
+    "width": 2878,
+    "height": 1544,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/jardin/homepage-notice.webp": {
+    "width": 2880,
+    "height": 1540,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/jardin/menu-panel.webp": {
+    "width": 2870,
+    "height": 1542,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/jardin/menu-pdf.webp": {
+    "width": 984,
+    "height": 1380,
+    "variants": [
+      320,
+      640,
+      984
+    ]
+  },
+  "/projects/shengji/lobby.png": {
+    "width": 1440,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/shengji/result.png": {
+    "width": 1440,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/shengji/selection.png": {
+    "width": 1440,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "/projects/shengji/table.png": {
+    "width": 1440,
+    "height": 900,
+    "variants": [
+      320,
+      640,
+      1280
+    ]
+  }
+}
