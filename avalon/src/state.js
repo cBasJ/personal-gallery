@@ -1,0 +1,17 @@
+const sizes={5:[2,3,2,3,3],6:[2,3,4,3,4],7:[2,3,3,4,4],8:[3,4,4,5,5],9:[3,4,4,5,5],10:[3,4,4,5,5]};
+const evilRoles=['刺客','莫甘娜','莫德雷德','奥伯伦','爪牙'];
+const available=['梅林','派西维尔','忠臣',...evilRoles];
+function createGame(){return {
+ count:5,mode:'经典',showVotes:true,rejectMode:'five',limit:3,anytime:false,custom:[],history:[],phase:'lobby',round:0,good:0,evil:0,rejects:0,captain:0,skip:false,team:[],assigned:[],
+ roles(){const evil=this.count>=10?4:this.count>=7?3:2;let list=this.mode==='基础'?['梅林','刺客']:['梅林','派西维尔','刺客','莫甘娜'];while(list.filter(r=>evilRoles.includes(r)).length<evil)list.push('爪牙');while(list.length<this.count)list.push('忠臣');if(this.mode==='自定义')return Array.from({length:this.count},(_,i)=>this.custom[i]||list[i]);return list;},
+ cycleRole(i){this.custom=this.roles().slice();this.custom[i]=available[(available.indexOf(this.custom[i])+1)%available.length];},
+ validateRoles(){const roles=this.roles();const evil=this.count>=10?4:this.count>=7?3:2;if(roles.filter(r=>evilRoles.includes(r)).length!==evil)return `当前人数需配置${evil}名坏人（演示规则）`;for(const role of available.filter(r=>!['忠臣','爪牙'].includes(r)))if(roles.filter(r=>r===role).length>1)return `${role}不可重复`;if(!roles.includes('梅林')||!roles.includes('刺客'))return '演示模式需包含梅林与刺客';return null;},
+ start(){this.assigned=this.roles().slice();for(let i=this.assigned.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[this.assigned[i],this.assigned[j]]=[this.assigned[j],this.assigned[i]];}Object.assign(this,{phase:'team',round:0,good:0,evil:0,rejects:0,captain:Math.floor(Math.random()*this.count),skip:false,team:[],history:[],winner:null,reason:''});},
+ teamSize(){return sizes[this.count][this.round]||0;},failThreshold(){return this.count>=7&&this.round===3?2:1;},
+ submitTeam(){if(this.phase!=='team')throw Error('当前不是组队阶段');if(this.team.length!==this.teamSize()||new Set(this.team).size!==this.team.length||this.team.some(i=>!Number.isInteger(i)||i<0||i>=this.count))throw Error('队伍无效');this.phase=this.skip?'mission':'vote';if(this.skip){this.skip=false;this.rejects=0;this.history.push('免投票队伍开始执行任务');}},
+ resolveVote(approved){if(this.phase!=='vote')throw Error('当前不是投票阶段');this.lastApproved=approved;this.history.push(`第${this.round+1}轮：队伍${approved?'通过':'被否决'}`);if(approved){this.rejects=0;this.phase='mission';}else{this.rejects++;this.captain=(this.captain+1)%this.count;if(this.rejectMode==='five'&&this.rejects>=5)this.end('evil','连续五次组队被否决');else{this.skip=this.rejectMode==='skip'&&this.rejects>=this.limit;this.phase='team';}}},
+ resolveMission(fails){if(this.phase!=='mission')throw Error('当前不是任务阶段');if(!Number.isInteger(fails)||fails<0||fails>this.team.length)throw Error('失败票数无效');this.lastSuccess=fails<this.failThreshold();this.history.push(`第${this.round+1}轮任务${this.lastSuccess?'成功':'失败'}`);if(this.lastSuccess)this.good++;else this.evil++;if(this.evil>=3)this.end('evil','三次任务失败');else if(this.good>=3)this.phase='assassinate';else{this.round++;this.captain=(this.captain+1)%this.count;this.phase='team';}},
+ kill(i){if(!(this.phase==='assassinate'||this.anytime&&['team','vote','mission'].includes(this.phase)))throw Error('当前不能刺杀');if(!Number.isInteger(i)||i<0||i>=this.count)throw Error('目标无效');const hit=this.assigned[i]==='梅林';this.end(hit?'evil':'good',hit?'刺客命中梅林':'刺客未命中梅林');},
+ end(winner,reason){this.winner=winner;this.reason=reason;this.phase='ended';this.history.push(reason);}
+};}
+module.exports={createGame};

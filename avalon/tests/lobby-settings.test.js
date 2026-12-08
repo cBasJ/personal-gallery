@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {Rooms}=require('../server/rooms');
+const rooms=new Rooms();const first=rooms.create('host',{count:6},'房主'),code=first.code;
+for(let i=1;i<5;i++)rooms.join('p'+i,code,'玩家'+i);
+let seq=0;const send=(id,command,payload)=>rooms.command(id,code,command,payload,'settings-'+(++seq),rooms.get(code).revision);
+for(const id of ['host','p1','p2','p3','p4'])send(id,'ready',{ready:true});
+assert.throws(()=>send('p1','settings',{showVotes:false}),/房主/);
+send('host','settings',{count:5,showVotes:false,anytime:true});
+assert.equal(rooms.get(code).game.count,5);assert.equal(rooms.get(code).game.showVotes,false);assert.ok(rooms.get(code).players.every(p=>!p.ready));
+send('host','settings',{count:6});rooms.join('p5',code,'玩家5');
+assert.throws(()=>send('host','settings',{count:5,showVotes:true}),/人数/);
+assert.equal(rooms.get(code).game.count,6);assert.equal(rooms.get(code).game.showVotes,false);
+console.log('房间设置检查通过：房主权限、人数上下调、成员数限制、失败不修改设置、全员重新准备');

@@ -1,0 +1,21 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {Rooms}=require('../server/rooms');
+test('lobby reconnects do not duplicate seats and stale members release their seats',()=>{
+ const rooms=new Rooms();
+ const {code}=rooms.create('host',{},'房主');
+ rooms.join('guest',code,'玩家');
+ assert.equal(rooms.join('guest',code,'玩家').players.length,2);
+ assert.throws(()=>rooms.join('new',code,'玩家'),/昵称已在/);
+ const room=rooms.get(code);
+ rooms.player(room,'guest').lastSeen-=36000;
+ assert.equal(rooms.join('new',code,'玩家').players.length,2);
+ assert.equal(rooms.poll('guest',code).left,true);
+ rooms.player(room,'host').lastSeen-=61000;
+ rooms.advance(room);
+ assert.equal(room.host,'new');
+ room.game.phase='team';
+ rooms.player(room,'new').lastSeen-=61000;
+ rooms.advance(room);
+ assert.equal(room.players.length,1);
+});

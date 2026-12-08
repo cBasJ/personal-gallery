@@ -1,0 +1,21 @@
+{
+  "name": "avalon-realtime",
+  "main": "worker/realtime.js",
+  "compatibility_date": "2026-11-25",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "AvalonRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "AvalonRoom"
+      ]
+    }
+  ]
+}
