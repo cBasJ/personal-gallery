@@ -127,7 +127,7 @@ function render(v){
   const sideCount=onLeft?leftCount:g.count-leftCount,rowIndex=onLeft?i:i-leftCount;
   const yy=ty+(rowIndex+.5)*th/sideCount,radius=tablet?Math.min(46,th/sideCount*.45):(compact?21:27);
   const member=lobby&&v.live?v.live.players[i]:null;
-  const vacant=lobby&&v.live&&!member,sel=!lobby&&displayTeam.includes(i);
+  const vacant=lobby&&v.live&&!member,sel=!lobby&&displayTeam.includes(i)&&!(v.live?.phase==='team'&&v.live.seat!==g.captain);
   const ready=lobby&&(member?member.online&&member.ready:!v.live&&i>0);
   const fill=vacant?'#f8f7f2':sel?C.green:ready?'#dcebe1':'#dfe8e2';
   if(ready){c.save();c.lineWidth=2;circle(x,yy-14,radius,fill,C.green);c.restore();}
@@ -240,7 +240,7 @@ function render(v){
  gameBase();drawPageTransition();
  if(phaseShade)shade(phaseShade.progress,.60);
  if(phaseMotion?.active){
- v.clearHits();const ph=Math.min(h-top-40,s==='assassinate'?Math.min(188+g.count*42,h-top-40):s==='identity'?440:s==='mission'?360:s==='result'?350+Math.ceil(g.count/2)*48:s==='missionResult'?320:s==='voteResult'?(g.showVotes?164+g.count*28:230):s==='vote'?(v.live&&v.live.players.some(p=>typeof p.voted==='boolean')?390+Math.ceil(g.count/2)*22:360):393);const px=['vote','mission'].includes(s)?Math.max(20,(w-326)/2):20,py=Math.max(top+20,(h-ph)/2),pw=w-2*px;if(s==='identity')beginOverlay({...phaseMotion,progress:Math.min(phaseMotion.progress,cardProgress)},w/2,h/2,'identity');
+ v.clearHits();const ph=Math.min(h-top-40,s==='assassinate'?Math.min(210+g.count*72,h-top-40):s==='identity'?440:s==='mission'?360:s==='result'?350+Math.ceil(g.count/2)*48:s==='missionResult'?320:s==='voteResult'?(g.showVotes?164+g.count*28:230):s==='vote'?(v.live&&v.live.players.some(p=>typeof p.voted==='boolean')?390+Math.ceil(g.count/2)*22:360):393);const px=['vote','mission'].includes(s)?Math.max(20,(w-326)/2):20,py=Math.max(top+20,(h-ph)/2),pw=w-2*px;if(s==='identity')beginOverlay({...phaseMotion,progress:Math.min(phaseMotion.progress,cardProgress)},w/2,h/2,'identity');
  else beginOverlay(phaseMotion,w/2,py+ph/2);
  if(v.live&&['voteResult','missionResult','result'].includes(s))dismissOutside(px,py,pw,ph,()=>act('dismissResult'));
  if(s!=='identity')panel(px,py,pw,ph);let y=py+34;
@@ -308,7 +308,7 @@ function render(v){
  box(bx,yy,bw,110,12,active?(i?'#f3e6df':'#e4eee2'):'#fffdf7',active?color:'#ddd8c9');circle(bx+bw/2,yy+30,20,active?color:(i?'#f2e8e1':'#e9eee3'));txt(i?'×':'✓',bx+bw/2,yy+38,24,active?'#fff':color,'center');txt(i?'任务失败':'任务成功',bx+bw/2,yy+83,19,color,'center',true);if(active){circle(bx+bw-15,yy+15,8,color);txt('✓',bx+bw-15,yy+19,12,'#fff','center');}hit(bx,yy,bw,110,()=>act('missionChoice',key));});btn('确认提交',px+16,py+ph-66,pw-32,50,()=>act('missionSubmit'),true,v.missionChoice!==null);}
  else{circle(w/2,py+193,26,'#e4eee2');center('✓',py+203,27,C.green);center(v.live&&!v.ownMission?'你不在本轮任务队伍中':'等待其他任务队员',py+243,17,C.ink,true);const done=v.live?v.live.progress.missions:1;center(done+' / '+g.team.length+' 已提交',py+271,16,C.muted);btn('等待任务完成',px+16,py+ph-66,pw-32,50,()=>{},true,false);}
  }
- if(s==='missionResult'){const color=g.lastSuccess?C.green:'#944e45';circle(w/2,py+53,24,g.lastSuccess?'#e4eee2':'#f3e6df');center(g.lastSuccess?'✓':'×',py+62,26,color);center(g.lastSuccess?'任务成功':'任务失败',py+106,23,C.ink,true);center('第 '+(g.round+1)+' 轮任务',py+135,15,C.muted);box(px+16,py+158,pw-32,80,12,'#eeeade');center('好人 '+g.good+'  :  '+g.evil+' 坏人',py+207,26,C.green,true);center('任务选择保持匿名',py+278,15,C.muted);}
+ if(s==='missionResult'){const color=g.lastSuccess?C.green:'#944e45';circle(w/2,py+53,24,g.lastSuccess?'#e4eee2':'#f3e6df');center(g.lastSuccess?'✓':'×',py+62,26,color);center(g.lastSuccess?'任务成功':'任务失败',py+106,23,C.ink,true);center('第 '+(g.round+1)+' 轮任务',py+135,15,C.muted);box(px+16,py+158,pw-32,80,12,'#eeeade');const mission=v.live?.lastMission;const failCount=mission?.fails??0,total=mission?.total??g.team.length;center((total-failCount)+' 张赞成  ·  '+failCount+' 张反对',py+207,24,C.green,true);center('仅公开票数，投票人保持匿名',py+278,14,C.muted);}
  if(s==='result'){
  if(s==='result'&&v.live){
   circle(w/2,y+10,24,'rgba(0,0,0,0)','#b8aa7c');center('A',y+19,29,C.gold,false,true);center(g.winner==='good'?'好人阵营获胜':'坏人阵营获胜',y+62,25,C.ink,true);center(g.reason,y+89,13,C.muted);center('好人 '+g.good+'  :  '+g.evil+' 坏人',y+123,22,C.green,true);
@@ -326,15 +326,15 @@ function render(v){
  circle(w-49,py+29,16,'#e9ebe7');txt('×',w-49,py+35,18,'#69736d','center');hit(w-65,py+13,32,32,()=>act('closePopup'));
  center('刺客行动',y,9,C.gold,true);center('选择刺杀目标',y+32,23,C.ink,false,true);box(40,y+52,w-80,45,10,'#f4e9e7');center('刺杀提交后，本局将立即结束，且无法撤回。',y+80,10,'#866a67');
  const rowsTop=y+101,by=py+ph-68;
- const row=Math.min(42,(by-rowsTop-8)/g.count);
+ const row=Math.min(72,(by-rowsTop-8)/g.count);
  names.slice(0,g.count).forEach((name,seat)=>{
-  const yy=rowsTop+seat*row,cy=yy+row/2,radius=Math.min(18,row/2-3);
+  const yy=rowsTop+seat*row,cy=yy+row/2,radius=Math.min(28,row/2-5);
   const active=v.target===seat,own=v.live?.seat===seat;
   box(40,yy,w-80,row-1,0,active?'#f4e9e7':'#fff');
   circle(65,cy,radius,active?'#8f4540':'#dfe8e2');
   portrait(seat,65,cy,radius-2,active?'#fff':C.green);
-  seatBadge(seat,96,cy);
-  txt(fitName(name,w-(own?216:195),13,true),114,cy+4,13,C.ink,'left',true);
+  seatBadge(seat,110,cy);
+  txt(fitName(name,w-(own?242:220),16,true),130,cy+5,16,C.ink,'left',true);
   if(active){circle(w-62,cy,10,'#8f4540');txt('✓',w-62,cy+4,11,'#fff','center');}
   if(own)txt('你自己',w-52,cy+4,10,C.muted,'right');
   else hit(40,yy,w-80,row-1,()=>act('target',seat));

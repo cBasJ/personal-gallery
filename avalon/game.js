@@ -42,6 +42,7 @@ const network=wx.request?new Network(wx,state=>{
  else{
   if(join.open){join.open=false;closeJoinKeyboard();}
   if(!liveState||liveState.phase!==state.phase){liveTeam=[];liveRevealed=false;liveKilling=false;scroll=0;}
+  if(state.phase==='team'&&state.seat===state.captain&&(!liveState||liveState.actionStage!==state.actionStage))liveTeam=(state.previewTeam||[]).slice();
   liveState=state;
  }
  liveError='';draw();
@@ -120,7 +121,9 @@ function editServer(){
   }
  });
 }
-async function liveSend(command,payload){try{await network.command(command,payload);return true;}catch(e){liveError=e.message;draw();return false;}}
+let liveCommandQueue=Promise.resolve();
+function liveSend(command,payload){const stage=liveState?.actionStage;const task=liveCommandQueue.then(()=>{if(stage!==liveState?.actionStage)return false;return performLiveSend(command,payload);});liveCommandQueue=task.catch(()=>{});return task;}
+async function performLiveSend(command,payload){try{await network.command(command,payload);return true;}catch(e){liveError=e.message;draw();return false;}}
 let drawer = null, voteSubmitted = false, missionSubmitted = false, missionChoice = null, target = null, confirmKill = false;
 const { render } = require('./src/figma-view');
 function act(type, value) {
@@ -184,7 +187,7 @@ function scrollTo(value){
 function drawScene(activeMotion) {
  if(liveState?.returnVote&&!backgrounded&&!returnTimer)returnTimer=setTimeout(()=>{returnTimer=null;draw();},250);
  targets=[];
- if(liveState){contentHeight=renderLive({ctx:context,w:width,h:height,motion:activeMotion,state:liveState,ui:liveUI,backgrounded,refresh:draw,queueDraw,setReveal:value=>{liveRevealed=value;draw();},scroll,safe:info.safeArea?info.safeArea.top:24,drawer,clearHits:()=>{targets=[];},scrollTo,setDrawer:value=>{drawer=value;scroll=0;touchGesture=null;draw();},error:liveError,team:liveTeam,revealed:liveRevealed,killing:liveKilling,send:liveSend,hit:(x,y,w,h,fn)=>targets.push({x,y,w,h,fn}),reveal:()=>{liveRevealed=!liveRevealed;draw();},select:i=>{liveTeam=liveTeam.includes(i)?liveTeam.filter(n=>n!==i):liveTeam.length<liveState.teamSize?[...liveTeam,i]:liveTeam;draw();},toggleKill:()=>{liveKilling=!liveKilling;draw();},copy:code=>wx.setClipboardData({data:code}),confirm:(content,fn)=>wx.showModal({title:'确认操作',content,success:r=>{if(r.confirm)fn();}})});return;}
+ if(liveState){contentHeight=renderLive({ctx:context,w:width,h:height,motion:activeMotion,state:liveState,ui:liveUI,backgrounded,refresh:draw,queueDraw,setReveal:value=>{liveRevealed=value;draw();},scroll,safe:info.safeArea?info.safeArea.top:24,drawer,clearHits:()=>{targets=[];},scrollTo,setDrawer:value=>{drawer=value;scroll=0;touchGesture=null;draw();},error:liveError,team:liveTeam,revealed:liveRevealed,killing:liveKilling,send:liveSend,hit:(x,y,w,h,fn)=>targets.push({x,y,w,h,fn}),reveal:()=>{liveRevealed=!liveRevealed;draw();},select:i=>{liveTeam=liveTeam.includes(i)?liveTeam.filter(n=>n!==i):liveTeam.length<liveState.teamSize?[...liveTeam,i]:liveTeam;draw();liveSend('previewTeam',{team:liveTeam.slice()});},toggleKill:()=>{liveKilling=!liveKilling;draw();},copy:code=>wx.setClipboardData({data:code}),confirm:(content,fn)=>wx.showModal({title:'确认操作',content,success:r=>{if(r.confirm)fn();}})});return;}
  context.save();
  contentHeight=render({ctx:context,w:width,h:height,motion:activeMotion,screen,game,names,selected,choice,go,act,hasRecentRoom:!!(network&&network.code&&network.token),join,drawer,revealed,titles,scroll,voteSubmitted,missionSubmitted,missionChoice,target,confirmKill,safe:info.safeArea?info.safeArea.top:24,clearHits:()=>{targets=[];},hit:(x,y,w,h,fn)=>targets.push({x,y,w,h,fn})});
  context.restore();

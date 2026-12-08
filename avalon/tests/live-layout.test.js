@@ -55,7 +55,7 @@ test('teams and assassination candidates show the players’ portraits and seat 
  const selection=[0,1,3,8,9];
  const view={...v,w:320,h:667,state,ui:{},setDrawer:value=>{drawer=value;},team:selection};
  const paint=()=>{portraits.length=0;text.length=0;hits.length=0;renderLive({...view,drawer});};
- const hasBadge=(seat,portrait)=>text.some(label=>label.t===String(seat+1)&&Math.abs(label.x-portrait.x)<36&&Math.abs(label.y-portrait.y)<25);
+ const hasBadge=(seat,portrait)=>text.some(label=>label.t===String(seat+1)&&Math.abs(label.x-portrait.x)<52&&Math.abs(label.y-portrait.y)<25);
  const assertPortraits=(seats,inside)=>{
   for(const seat of seats){
    const suffix='forest-'+String(seat+1).padStart(2,'0')+'.png';
@@ -112,3 +112,17 @@ test('vote result remains visible for three seconds after a late state update', 
  paint();
  assert.ok(!text.some(item=>item.t==='队伍未通过'));
 });
+
+test('mission result shows anonymous counts and final result stays open',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const state=structuredClone(r);state.phase='missionResult';state.round=1;state.events=[];state.lastVote=null;state.lastMission={round:1,success:false,fails:1,total:3};state.resultUntil=Date.now()+3000;
+ const localUI={};const view={...v,state,ui:localUI};
+ text.length=0;renderLive(view);
+ assert.ok(text.some(item=>item.t==='2 张赞成  ·  1 张反对'));
+ assert.ok(!text.some(item=>/^好人 .*坏人$/.test(item.t)));
+ state.phase='ended';state.winner='evil';state.reason='刺杀梅林';
+ renderLive(view);t.mock.timers.tick(10000);renderLive(view);
+ assert.equal(localUI.dismissed,false);
+ assert.equal(localUI.closeTimer,null);
+});
+
