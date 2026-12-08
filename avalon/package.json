@@ -1,0 +1,25 @@
+{
+  "name": "avalon-website",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "npm run build && node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "build:pages-api": "esbuild worker/index.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/pages-api/_worker.js",
+    "build:worker": "node scripts/build-worker.js",
+    "test:realtime": "node scripts/test-realtime.cjs",
+    "dev:realtime": "npm run build && npx wrangler@4 dev --config wrangler.realtime.jsonc --local",
+    "build:ecs": "esbuild worker/realtime.js --bundle --platform=browser --format=esm --outfile=dist/ecs/room.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "ws": "^8.23.1"
+  }
+}

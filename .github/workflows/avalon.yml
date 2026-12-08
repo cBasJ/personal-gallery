@@ -1,0 +1,62 @@
+name: Avalon ECS
+on:
+  push:
+    branches: [main]
+    paths: ['avalon/**', '.github/workflows/avalon.yml']
+  pull_request:
+    paths: ['avalon/**', '.github/workflows/avalon.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avalon-production
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: avalon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: avalon/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          AVALON_API_URL: https://avalon.jiangtingting.xin
+      - run: npm run build:ecs
+      - name: Package
+        run: |
+          mkdir -p release/backend release/web
+          cp server/ecs.mjs dist/ecs/room.mjs release/backend/
+          cp package.json package-lock.json release/backend/
+          cp -a build/web/. release/web/
+          tar -czf ../avalon-release.tar.gz -C release .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: avalon-release
+          path: avalon-release.tar.gz
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        working-directory: .
+        env:
+          DEPLOY_KEY: ${{ secrets.AVALON_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.AVALON_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.AVALON_HOST }}
+          DEPLOY_USER: ${{ secrets.AVALON_USER }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          test -n "$KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          scp avalon-release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/avalon-release.tar.gz"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" 'sudo /usr/local/sbin/deploy-avalon'
+          curl --fail --retry 5 --retry-delay 2 https://avalon.jiangtingting.xin/health

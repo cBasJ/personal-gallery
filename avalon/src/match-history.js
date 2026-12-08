@@ -1,0 +1,2 @@
+function matchHistory(events,names){let team=[];return events.map(e=>{if(e.type==='team')team=e.team||[];const members=(e.team||team).map(i=>names[i]||('玩家'+(i+1))).join('、');if(e.type==='team')return {title:`第${e.round+1}轮组队${e.skip?'（免投票）':''}`,detail:'入选玩家：'+members};if(e.type==='mission')return {title:`第${e.round+1}轮任务${e.success?'成功':'失败'}`,detail:'执行玩家：'+members};if(e.type==='vote')return {title:`组队${e.approved?'通过':'被否决'}：${e.yes}赞成 / ${e.no}反对`};return {title:'刺杀结束'};});}
+module.exports={matchHistory};

@@ -1,0 +1,19 @@
+{
+  "name": "avalon-website-api",
+  "pages_build_output_dir": "./dist/pages-api",
+  "compatibility_date": "2026-11-25",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "avalon-web-rooms",
+      "database_id": "ebcfe965-5ccd-4bb2-b8b3-44072c0b5eae",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "services": [
+    {
+      "binding": "REALTIME",
+      "service": "avalon-realtime"
+    }
+  ]
+}
