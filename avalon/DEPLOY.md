@@ -1,17 +1,18 @@
 # 阿瓦隆自动部署
 
-完整源码位于 avalon/，public/avalon 为旧网页副本，不再用于本流水线。
-main 分支的 avalon/ 变更触发测试、构建和部署；PR 仅测试构建。
+修改 main 分支的 avalon/ 或 .github/workflows/avalon.yml 会触发 Avalon ECS 工作流。PR 运行测试和构建。工作流也可以从 Actions 手动运行。
 
-首次配置（服务器 root）：
-1. 创建专用 SSH 部署用户，将部署公钥放入其 ~/.ssh/authorized_keys。
-2. 将 scripts/deploy-ecs.sh 安装为 /usr/local/sbin/deploy-avalon，root 所有、755 权限。
-3. sudoers 仅授权部署用户免密执行 /usr/local/sbin/deploy-avalon。
-4. GitHub 仓库 Settings > Secrets and variables > Actions 设置：
-   AVALON_HOST=8.141.83.194，AVALON_USER=部署用户名，
-   AVALON_SSH_KEY=部署私钥，AVALON_KNOWN_HOSTS=已核实的服务器 SSH 公钥记录。
+构建通过后，工作流把发布包写入 avalon-ecs-release 分支。成都 ECS 每两分钟检查发布分支，并部署到 https://renyuz.cn/avalon/。发布分支由工作流维护。
 
-已有 avalon.service、Nginx、Node 24 和 /etc/avalon.env 保持不变。
-部署保留 /var/lib/avalon 数据库及 /etc/avalon.env；重启会短暂断开联机。
-发布失败会尝试恢复覆盖前的文件；备份保留在 /opt/avalon-backup.*，需按容量管理。
-密钥禁止提交到仓库。部署 SSH 用户能发布后端代码，应只授予可信维护者。
+## 在服务器上配置
+
+现有服务器使用 avalon-game.service，Node 位于 /opt/avalon-runtime，前后端文件位于 /opt/avalon-game。
+将 scripts/deploy-ecs.sh 安装为 /usr/local/sbin/deploy-avalon，权限 755，所有者 root。
+安装同目录的两个 systemd 单元到 /etc/systemd/system，然后运行：
+
+```sh
+systemctl daemon-reload
+systemctl enable --now avalon-deploy.timer
+```
+
+查看部署日志可运行 `journalctl -u avalon-deploy.service`。版本替换会短暂断开联机连接。发布保留 SQLite 数据库和会话密钥。服务未通过健康检查时会恢复上一版。

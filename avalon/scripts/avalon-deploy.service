@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy the current Avalon release
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deploy-avalon
+TimeoutStartSec=10min

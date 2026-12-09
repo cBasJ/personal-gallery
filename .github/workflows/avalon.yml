@@ -28,7 +28,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          AVALON_API_URL: https://avalon.jiangtingting.xin
+          AVALON_API_URL: https://renyuz.cn/avalon
       - run: npm run build:ecs
       - name: Package
         run: |
@@ -36,27 +36,39 @@ jobs:
           cp server/ecs.mjs dist/ecs/room.mjs release/backend/
           cp package.json package-lock.json release/backend/
           cp -a build/web/. release/web/
+          printf '%s\n' "$GITHUB_SHA" > release/revision
           tar -czf ../avalon-release.tar.gz -C release .
       - uses: actions/upload-artifact@v4
         with:
           name: avalon-release
           path: avalon-release.tar.gz
-      - name: Deploy
-        if: github.event_name != 'pull_request'
-        working-directory: .
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: avalon-release
+      - name: Publish release for Chengdu ECS
         env:
-          DEPLOY_KEY: ${{ secrets.AVALON_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.AVALON_KNOWN_HOSTS }}
-          DEPLOY_HOST: ${{ secrets.AVALON_HOST }}
-          DEPLOY_USER: ${{ secrets.AVALON_USER }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
           set -euo pipefail
-          test -n "$DEPLOY_KEY"
-          test -n "$KNOWN_HOSTS"
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          scp avalon-release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/avalon-release.tar.gz"
-          ssh "$DEPLOY_USER@$DEPLOY_HOST" 'sudo /usr/local/sbin/deploy-avalon'
-          curl --fail --retry 5 --retry-delay 2 https://avalon.jiangtingting.xin/health
+          ref=refs/heads/avalon-ecs-release
+          previous=$(git ls-remote origin "$ref")
+          blob=$(git hash-object -w avalon-release.tar.gz)
+          tree=$(printf '100644 blob %s\tavalon-release.tar.gz\n' "$blob" | git mktree)
+          if [ -n "$previous" ]; then
+            git fetch --depth=1 origin "$ref"
+            release=$(git commit-tree "$tree" -p FETCH_HEAD -m "Avalon release $GITHUB_SHA")
+          else
+            release=$(git commit-tree "$tree" -m "Avalon release $GITHUB_SHA")
+          fi
+          git push origin "$release:$ref"

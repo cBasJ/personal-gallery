@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for Avalon releases every two minutes
+
+[Timer]
+OnCalendar=*:0/2
+Persistent=true
+
+[Install]
+WantedBy=timers.target
