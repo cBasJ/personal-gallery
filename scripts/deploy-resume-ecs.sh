@@ -32,10 +32,19 @@ fi
 
 export base="https://raw.githubusercontent.com/$repository/$revision"
 export fallback="https://cdn.jsdelivr.net/gh/$repository@$revision"
-cd "$stage"
+cache="$state/download-$revision"
+mkdir -p "$cache"
+cd "$cache"
 download() {
-  curl -4 --fail --silent --show-error --connect-timeout 8 --max-time 45 "$base/$1" -o "$1" ||
-    curl -4 --fail --silent --show-error --connect-timeout 12 --max-time 90 --retry 1 "$fallback/$1" -o "$1"
+  if [ -f "$1" ]; then
+    return
+  fi
+  if curl -4 --fail --silent --show-error --connect-timeout 8 --max-time 75 "$base/$1" -o "$1.part" ||
+     curl -4 --fail --silent --show-error --connect-timeout 12 --max-time 120 --retry 1 "$fallback/$1" -o "$1.part"; then
+    mv "$1.part" "$1"
+  else
+    return 1
+  fi
 }
 download SHA256SUMS
 mapfile -t chunks < <(awk '{print $2}' SHA256SUMS)
@@ -46,17 +55,20 @@ done
 # Limit concurrency while downloading the immutable build.
 export -f download
 printf '%s\n' "${chunks[@]}" | xargs -r -P 3 -n 1 bash -c 'download "$1"' _
-sha256sum --strict --check SHA256SUMS
-mkdir site
-cat "${chunks[@]}" | tar --extract --gzip --no-same-owner --no-same-permissions --directory site
-test -s site/index.html
-test -d site/assets
-test ! -e site/avalon
-chmod -R u=rwX,go=rX site
+if ! sha256sum --strict --check SHA256SUMS; then
+  rm -f SHA256SUMS "${chunks[@]}"
+  exit 1
+fi
+mkdir "$stage/site"
+cat "${chunks[@]}" | tar --extract --gzip --no-same-owner --no-same-permissions --directory "$stage/site"
+test -s "$stage/site/index.html"
+test -d "$stage/site/assets"
+test ! -e "$stage/site/avalon"
+chmod -R u=rwX,go=rX "$stage/site"
 
 target="$releases/$revision"
 if [ ! -d "$target" ]; then
-  mv site "$target"
+  mv "$stage/site" "$target"
 fi
 ln -s "$target" "$current.next"
 mv -Tf "$current.next" "$current"
@@ -72,4 +84,5 @@ mv -Tf "$previous.next" "$previous"
 if [[ "$obsolete" == "$releases/"* && "$obsolete" != "$old" && "$obsolete" != "$target" ]]; then
   rm -rf "$obsolete"
 fi
+find "$state" -mindepth 1 -maxdepth 1 -type d -name 'download-*' -exec rm -rf -- {} +
 printf 'Deployed resume release %s\n' "$revision"
