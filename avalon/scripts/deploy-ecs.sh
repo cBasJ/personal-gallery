@@ -4,8 +4,8 @@ export PATH=/opt/avalon-runtime/bin:$PATH
 umask 022
 
 state=/var/lib/avalon-deploy
-repository=https://github.com/cBasJ/personal-gallery.git
-ref=refs/heads/avalon-ecs-release
+repository=cBasJ/personal-gallery
+branch=avalon-ecs-release
 app=/opt/avalon-game
 backup=/opt/avalon-game.previous
 
@@ -13,25 +13,24 @@ install -d -m 700 "$state"
 exec 9>"$state/deploy.lock"
 flock -n 9
 
-remote=$(git ls-remote "$repository" "$ref")
-if [ -z "$remote" ]; then
+stage=$(mktemp -d /opt/avalon-release.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+status=$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
+  --output "$stage/ref.json" --write-out '%{http_code}' \
+  "https://api.github.com/repos/$repository/git/ref/heads/$branch")
+if [ "$status" = 404 ]; then
   exit 0
 fi
-read -r revision _ <<< "$remote"
+test "$status" = 200
+revision=$(node -e 'const { object } = require(process.argv[1]); if (!/^[a-f0-9]{40}$/.test(object.sha)) process.exit(1); console.log(object.sha)' "$stage/ref.json")
 if [ -f "$state/deployed" ] && [ "$(cat "$state/deployed")" = "$revision" ]; then
   exit 0
 fi
 
-if [ ! -d "$state/release.git" ]; then
-  git init --bare --quiet "$state/release.git"
-fi
-git --git-dir="$state/release.git" fetch --quiet --depth=1 "$repository" "$ref"
-revision=$(git --git-dir="$state/release.git" rev-parse FETCH_HEAD)
-
-stage=$(mktemp -d /opt/avalon-release.XXXXXX)
-trap 'rm -rf "$stage"' EXIT
-git --git-dir="$state/release.git" show "$revision:avalon-release.tar.gz" |
-  tar --extract --gzip --no-same-owner --no-same-permissions --directory "$stage"
+curl --fail --silent --show-error --connect-timeout 10 --max-time 180 --retry 1 \
+  "https://raw.githubusercontent.com/$repository/$revision/avalon-release.tar.gz" \
+  --output "$stage/release.tar.gz"
+tar --extract --gzip --file "$stage/release.tar.gz" --no-same-owner --no-same-permissions --directory "$stage"
 test -f "$stage/backend/ecs.mjs"
 test -f "$stage/backend/room.mjs"
 test -s "$stage/web/index.html"
