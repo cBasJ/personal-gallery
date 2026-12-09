@@ -37,7 +37,7 @@ jobs:
           cp package.json package-lock.json release/backend/
           cp -a build/web/. release/web/
           printf '%s\n' "$GITHUB_SHA" > release/revision
-          tar -czf ../avalon-release.tar.gz -C release .
+          tar --exclude='./web/assets/avatar/森林伙伴' -czf ../avalon-release.tar.gz -C release .
       - uses: actions/upload-artifact@v4
         with:
           name: avalon-release
