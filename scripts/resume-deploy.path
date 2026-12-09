@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy resume when GitHub Actions publishes a release
+
+[Path]
+PathChanged=/run/ecs-deploy-notify/resume
+Unit=resume-deploy.service
+
+[Install]
+WantedBy=multi-user.target

@@ -15,9 +15,13 @@ flock -n 9
 
 stage=$(mktemp -d /opt/avalon-release.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
+notice=$(cat /run/ecs-deploy-notify/avalon 2>/dev/null || true)
+if [[ ! "$notice" =~ ^[a-f0-9]{40}$ ]]; then
+  notice=timer
+fi
 status=$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
   --output "$stage/ref.json" --write-out '%{http_code}' \
-  "https://api.github.com/repos/$repository/git/ref/heads/$branch")
+  "https://api.github.com/repos/$repository/git/ref/heads/$branch?release=$notice")
 if [ "$status" = 404 ]; then
   exit 0
 fi

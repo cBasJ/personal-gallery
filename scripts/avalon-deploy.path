@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy avalon when GitHub Actions publishes a release
+
+[Path]
+PathChanged=/run/ecs-deploy-notify/avalon
+Unit=avalon-deploy.service
+
+[Install]
+WantedBy=multi-user.target
