@@ -17,7 +17,7 @@ flock -n 9
 stage=$(mktemp -d "$releases/.staging.XXXXXX")
 trap 'rm -rf "$stage"; rm -f "$current.next" "$previous.next"' EXIT
 
-status=$(curl --silent --show-error --connect-timeout 12 --max-time 25 \
+status=$(curl -4 --silent --show-error --connect-timeout 12 --max-time 25 --retry 2 \
   --output "$stage/ref.json" --write-out '%{http_code}' \
   "https://api.github.com/repos/$repository/git/ref/heads/$branch")
 if [ "$status" = 404 ]; then
@@ -30,10 +30,12 @@ if [ "$old" = "$releases/$revision" ]; then
   exit 0
 fi
 
-base="https://raw.githubusercontent.com/$repository/$revision"
+export base="https://raw.githubusercontent.com/$repository/$revision"
+export fallback="https://cdn.jsdelivr.net/gh/$repository@$revision"
 cd "$stage"
 download() {
-  curl --fail --silent --show-error --connect-timeout 12 --max-time 120 --retry 2 "$base/$1" -o "$1"
+  curl -4 --fail --silent --show-error --connect-timeout 8 --max-time 45 "$base/$1" -o "$1" ||
+    curl -4 --fail --silent --show-error --connect-timeout 12 --max-time 90 --retry 1 "$fallback/$1" -o "$1"
 }
 download SHA256SUMS
 mapfile -t chunks < <(awk '{print $2}' SHA256SUMS)
@@ -42,8 +44,8 @@ for chunk in "${chunks[@]}"; do
   [[ "$chunk" =~ ^site-[0-9]{3}$ ]]
 done
 # Limit concurrency while downloading the immutable build.
-printf '%s\n' "${chunks[@]}" | xargs -r -P 3 -I '{}' curl \
-  --fail --silent --show-error --connect-timeout 12 --max-time 120 --retry 2 "$base/{}" -o '{}'
+export -f download
+printf '%s\n' "${chunks[@]}" | xargs -r -P 3 -n 1 bash -c 'download "$1"' _
 sha256sum --strict --check SHA256SUMS
 mkdir site
 cat "${chunks[@]}" | tar --extract --gzip --no-same-owner --no-same-permissions --directory site
