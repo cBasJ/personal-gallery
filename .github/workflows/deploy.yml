@@ -1,54 +1,75 @@
-name: Deploy to GitHub Pages
-
+name: Resume ECS
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - '.github/workflows/deploy.yml'
+      - 'scripts/deploy-resume-ecs.sh'
+      - 'scripts/resume-deploy.*'
   workflow_dispatch:
-
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
 concurrency:
-  group: pages
+  group: resume-production
   cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - run: npm ci
+      - run: npm run build
+      - name: Package site
+        run: |
+          mkdir release
+          tar -czf resume.tar.gz -C dist .
+          split -b 8M -d -a 3 resume.tar.gz release/site-
+          cd release
+          sha256sum site-* > SHA256SUMS
+      - uses: actions/upload-artifact@v4
         with:
-          path: dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+          name: resume-release
+          path: release/
+  publish:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: resume-release
+          path: release
+      - name: Publish resume for Chengdu ECS
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          ref=refs/heads/resume-ecs-release
+          previous=$(git ls-remote origin "$ref")
+          tree=$(for path in release/*; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$path")" "$(basename "$path")"
+          done | git mktree)
+          if [ -n "$previous" ]; then
+            git fetch --depth=1 origin "$ref"
+            release=$(git commit-tree "$tree" -p FETCH_HEAD -m "Resume release $GITHUB_SHA")
+          else
+            release=$(git commit-tree "$tree" -m "Resume release $GITHUB_SHA")
+          fi
+          git push origin "$release:$ref"

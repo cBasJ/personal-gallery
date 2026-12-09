@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy the current resume website release
+Wants=network-online.target
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deploy-resume
+TimeoutStartSec=25min

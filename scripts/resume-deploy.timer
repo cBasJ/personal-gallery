@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for resume website releases every two minutes
+
+[Timer]
+OnCalendar=*:1/2
+Persistent=true
+
+[Install]
+WantedBy=timers.target
