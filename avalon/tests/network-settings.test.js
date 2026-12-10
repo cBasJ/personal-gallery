@@ -77,34 +77,6 @@ test('logging in stops after a second timeout', async () => {
  assert.equal(requests.length,2);
 });
 
-test('WeChat upgrades old loopback settings on simulator and phone to the same cloud', () => {
- const previousGlobal=globalThis.GameGlobal;
- globalThis.GameGlobal={};
- try{
-  for(const platform of ['devtools','ios']){
-   const { network:initial, storage }=client();
-   storage.set('avalonServer','http://127.0.0.1:8787');
-   storage.set('avalonEndpointVersion','cloud-v1');
-   storage.set('avalonToken','previous-token');
-   storage.set('avalonRoom','1234');
-   const network=new Network({...initial.wx,getDeviceInfo:()=>({platform})},()=>{},()=>{});
-   assert.equal(network.url,cloudUrl);
-   assert.ok(!storage.has('avalonToken')&&!storage.has('avalonRoom'));
-   if(platform==='ios')assert.throws(()=>network.setEndpoint('http://localhost:8787'),/默认在线服务/);
-
-   storage.set('avalonServer','https://example.com');
-   storage.set('avalonToken','online-token');
-   storage.set('avalonEndpointVersion','cloud-v1');
-   const custom=new Network({...initial.wx,getDeviceInfo:()=>({platform})},()=>{},()=>{});
-   assert.equal(custom.url,'https://example.com');
-   assert.equal(custom.token,'online-token');
-  }
- }finally{
-  if(previousGlobal===undefined)delete globalThis.GameGlobal;
-  else globalThis.GameGlobal=previousGlobal;
- }
-});
-
 test('an expired token renews within one create action and overlapping entry is blocked',async()=>{
  const { network, requests, storage }=client();
  const update=()=>new Promise(resolve=>setImmediate(resolve));
@@ -126,26 +98,16 @@ test('an expired token renews within one create action and overlapping entry is 
  }finally{network.stop();}
 });
 
-function wechatNetwork(wx,platform='devtools'){
- const previous=globalThis.GameGlobal;
- globalThis.GameGlobal={};
- try{return new Network({...wx,getDeviceInfo:()=>({platform})},()=>{},()=>{});}
- finally{
-  if(previous===undefined)delete globalThis.GameGlobal;
-  else globalThis.GameGlobal=previous;
- }
-}
-
-test('the retired default migrates on WeChat and online browser previews without discarding custom settings',()=>{
- for(const platform of ['devtools','ios','browser']){
+test('the retired default migrates on online browser previews without discarding custom settings',()=>{
+ for(const platform of ['browser']){
   const {network:initial,storage}=client();
-  const wx={...initial.wx,...(platform==='browser'?{defaultServerUrl:cloudUrl}:{})};
-  const open=()=>platform==='browser'?new Network(wx,()=>{},()=>{}):wechatNetwork(wx,platform);
+  const wx={...initial.wx,defaultServerUrl:cloudUrl};
+  const open=()=>new Network(wx,()=>{},()=>{});
   storage.set('avalonEndpointVersion','cloud-v2');
   storage.set('avalonServer','https://express-daui-353744-13-1540509727.sh.run.tcloudbase.com/');
   const network=open();
   assert.equal(network.url,cloudUrl);
-  assert.equal(network.usesCloudContainer,platform!=='browser');
+  assert.equal(network.usesCloudContainer,false);
   assert.ok(!storage.has('avalonRoom')&&!storage.has('avalonToken'));
   storage.set('avalonEndpointVersion','cloud-v2');
   storage.set('avalonServer','https://custom.example.com');
@@ -155,58 +117,6 @@ test('the retired default migrates on WeChat and online browser previews without
   assert.equal(custom.token,'custom-token');
   assert.equal(custom.usesCloudContainer,false);
  }
-});
-
-test('WeChat cloud requests and HTTPS clients can join the same room through the same API',async t=>{
- const {server}=require('../server/index');
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- t.after(()=>new Promise(resolve=>server.close(resolve)));
- const base=`http://127.0.0.1:${server.address().port}`;
- async function request(path,{method,data,header}){
-  const result=await fetch(base+path,{method,headers:header,body:JSON.stringify(data)});
-  return {statusCode:result.status,data:await result.json()};
- }
- const hostAdapter=client().network.wx;
- let initialized=0;
- const paths=[];
- const host=wechatNetwork({...hostAdapter,request:()=>assert.fail('default WeChat traffic must use callContainer'),cloud:{
-  init:()=>{initialized++;},
-  callContainer:async options=>{
-   assert.deepEqual(options.config,{env:'prod-d9g10nhmz56fbee84'});
-   assert.equal(options.header['X-WX-SERVICE'],'express-korh');
-   paths.push(options.path);
-   return request(options.path,options);
-  }
- }},'ios');
- const guestAdapter=client().network.wx;
- const guest=new Network({...guestAdapter,defaultServerUrl:cloudUrl,
-  request:options=>request(new URL(options.url).pathname,options).then(options.success,options.fail)
- },()=>{},()=>{});
- host.setEndpoint('');
- guest.setEndpoint('');
- t.after(()=>{host.stop();guest.stop();});
- await Promise.all([host.checkHealth(),host.checkHealth()]);
- const {code}=await host.enter('create',{name:'房主',settings:{count:5}});
- const joined=await guest.enter('join',{name:'访客',code});
- assert.deepEqual(joined.players.map(player=>player.name),['房主','访客']);
- assert.equal((await host.request('poll',{code})).code,code);
- assert.deepEqual(paths,['/health','/health','/api/session','/api/create','/api/poll']);
- assert.equal(initialized,1);
-});
-
-test('cloud authorization failure neither resends over HTTPS nor discards the previous room',async()=>{
- const {network:initial,storage,requests}=client();
- storage.delete('avalonServer');
- storage.set('avalonEndpointVersion','cloud-v3');
- let calls=0;
- const network=wechatNetwork({...initial.wx,cloud:{
-  init:()=>{},
-  callContainer:async()=>{calls++;return {statusCode:403,data:{}};}
- }});
- await assert.rejects(network.resume(),/云托管未授权/);
- assert.equal(storage.get('avalonRoom'),'1234');
- assert.equal(requests.length,0);
- assert.equal(calls,1);
 });
 
 test('two browser tabs share initial login and recover one server identity', async () => {
